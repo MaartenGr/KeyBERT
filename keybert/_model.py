@@ -199,16 +199,19 @@ class KeyBERT:
             word_embeddings = self.model.embed(words)
 
         # Guided KeyBERT either local (keywords shared among documents) or global (keywords per document)
-        if seed_keywords is not None:
+        if seed_keywords:
             if isinstance(seed_keywords[0], str):
-                seed_embeddings = self.model.embed(seed_keywords).mean(axis=0, keepdims=True)
+                seed_embedding = self.model.embed(seed_keywords).mean(axis=0, keepdims=True)
+                doc_embeddings = (doc_embeddings * 3 + seed_embedding) / 4
             elif len(docs) != len(seed_keywords):
                 raise ValueError("The length of docs must match the length of seed_keywords")
             else:
-                seed_embeddings = np.vstack(
-                    [self.model.embed(keywords).mean(axis=0, keepdims=True) for keywords in seed_keywords]
+                doc_embeddings = np.vstack(
+                    [
+                        (embedding * 3 + self.model.embed(keywords).mean(axis=0)) / 4 if keywords else embedding
+                        for embedding, keywords in zip(doc_embeddings, seed_keywords)
+                    ]
                 )
-            doc_embeddings = (doc_embeddings * 3 + seed_embeddings) / 4
 
         # Find keywords
         all_keywords = []
