@@ -99,7 +99,7 @@ class KeyBERT:
                                    NOTE: This is not used if you passed a `vectorizer`.
             stop_words: Stopwords to remove from the document. Use None to disable stopword filtering.
                         NOTE: This is not used if you passed a `vectorizer`.
-            top_n: Return the top n keywords/keyphrases
+            top_n: Return the top n keywords/keyphrases. Use 0 to return no keywords.
             min_df: Minimum document frequency of a word across all documents
                     if keywords for multiple documents need to be extracted.
                     NOTE: This is not used if you passed a `vectorizer`.
@@ -159,6 +159,11 @@ class KeyBERT:
                 docs = [docs]
             else:
                 return []
+
+        if top_n == 0:
+            if len(docs) == 1 and self.llm is None:
+                return []
+            return [[] for _ in docs]
 
         # Extract potential words using a vectorizer / tokenizer
         if vectorizer:
