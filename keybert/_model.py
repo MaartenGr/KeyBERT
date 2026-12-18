@@ -153,6 +153,14 @@ class KeyBERT:
         keywords = kw_model.extract_keywords(docs)
         ```
         """
+        if use_mmr and not 0 <= diversity <= 1:
+            raise ValueError(f"`diversity` must be between 0 and 1, got {diversity!r}")
+        if seed_keywords is not None and (
+            len(seed_keywords) == 0
+            or any(isinstance(keywords, list) and len(keywords) == 0 for keywords in seed_keywords)
+        ):
+            raise ValueError("`seed_keywords` must not be empty or contain empty lists")
+
         # Check for a single, empty document
         if isinstance(docs, str):
             if docs:
