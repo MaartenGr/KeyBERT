@@ -5,12 +5,18 @@ import time
 def process_candidate_keywords(documents, candidate_keywords):
     """Create a common format for candidate keywords."""
     if candidate_keywords is None:
-        candidate_keywords = [None for _ in documents]
-    elif isinstance(candidate_keywords[0][0], str) and not isinstance(candidate_keywords[0], list):
-        candidate_keywords = [[keyword for keyword, _ in candidate_keywords]]
-    elif isinstance(candidate_keywords[0][0], tuple):
-        candidate_keywords = [[keyword for keyword, _ in keywords] for keywords in candidate_keywords]
-    return candidate_keywords
+        return [None for _ in documents]
+    if not candidate_keywords:
+        return [[] for _ in documents]
+    if isinstance(candidate_keywords[0], tuple):
+        candidate_keywords = [candidate_keywords]
+
+    rows = []
+    for row in candidate_keywords:
+        if row and isinstance(row[0], tuple):
+            row = [keyword for keyword, _ in row]
+        rows.append(row)
+    return rows
 
 
 def retry_with_exponential_backoff(
