@@ -141,7 +141,8 @@ class OpenAI(BaseLLM):
         self.chat = chat
         self.verbose = verbose
 
-        self.generator_kwargs = generator_kwargs
+        # Copy to avoid modifying the shared default or the dictionary of the caller
+        self.generator_kwargs = dict(generator_kwargs)
         if self.generator_kwargs.get("model"):
             self.model = generator_kwargs.get("model")
         if self.generator_kwargs.get("prompt"):
