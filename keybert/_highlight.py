@@ -86,27 +86,26 @@ def _highlight_n_gram(doc: str, keywords: List[str], vectorizer: CountVectorizer
     max_len = vectorizer.ngram_range[1]
     separator = "" if "zh" in str(tokenizer) else " "
 
-    n_gram_tokens = [
-        [separator.join(tokens[i : i + max_len][0 : j + 1]) for j in range(max_len)] for i, _ in enumerate(tokens)
-    ]
+    # Walk the tokens once, highlighting the longest keyword that starts at
+    # each position and advancing past exactly the tokens it covers. The
+    # previous skip counter advanced by the matched n-gram length while the
+    # printed candidate always spanned max_len tokens, which dropped words
+    # after a max-length match and duplicated words after a shorter one.
     highlighted_text = []
-    skip = False
+    index = 0
+    while index < len(tokens):
+        match = None
+        for length in range(min(max_len, len(tokens) - index), 0, -1):
+            n_gram = separator.join(tokens[index : index + length])
+            if n_gram.lower() in keywords:
+                match = (n_gram, length)
+                break
 
-    for n_grams in n_gram_tokens:
-        candidate = False
-
-        if not skip:
-            for index, n_gram in enumerate(n_grams):
-                if n_gram.lower() in keywords:
-                    candidate = f"[black on #FFFF00]{n_gram}[/]" + n_grams[-1].split(n_gram)[-1]
-                    skip = index + 1
-
-            if not candidate:
-                candidate = n_grams[0]
-
-            highlighted_text.append(candidate)
-
+        if match:
+            highlighted_text.append(f"[black on #FFFF00]{match[0]}[/]")
+            index += match[1]
         else:
-            skip = skip - 1
-    highlighted_text = separator.join(highlighted_text)
-    return highlighted_text
+            highlighted_text.append(tokens[index])
+            index += 1
+
+    return separator.join(highlighted_text)
