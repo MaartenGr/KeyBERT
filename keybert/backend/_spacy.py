@@ -62,6 +62,18 @@ class SpacyBackend(BaseEmbedder):
                 "or create a nlp model using: `nlp = spacy.load('en_core_web_md')"
             )
 
+    def _transformer_embedding(self, document: str) -> List[float]:
+        """Return one vector for either spaCy transformer output format."""
+        output = self.embedding_model(document)._.trf_data
+        if hasattr(output, "tensors"):
+            return output.tensors[-1][0].tolist()
+
+        # Curated transformers expose wordpiece states without a pooled vector.
+        pieces = output.last_hidden_layer_state.data
+        if not len(pieces):
+            raise ValueError("Cannot pool an empty transformer output.")
+        return pieces.mean(axis=0).tolist()
+
     def embed(self, documents: List[str], verbose: bool = False) -> np.ndarray:
         """Embed a list of n documents/words into an n-dimensional matrix of embeddings.
 
@@ -78,9 +90,9 @@ class SpacyBackend(BaseEmbedder):
             embeddings = []
             for doc in tqdm(documents, position=0, leave=True, disable=not verbose):
                 try:
-                    embedding = self.embedding_model(doc)._.trf_data.tensors[-1][0].tolist()
-                except:  # noqa: E722
-                    embedding = self.embedding_model("An empty document")._.trf_data.tensors[-1][0].tolist()
+                    embedding = self._transformer_embedding(doc)
+                except (AttributeError, IndexError, ValueError):
+                    embedding = self._transformer_embedding("An empty document")
                 embeddings.append(embedding)
             embeddings = np.array(embeddings)
 
